@@ -10,17 +10,18 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 // gemini-2.5-flash on v1beta — free-tier friendly (15 RPM, 1M tokens/day)
 // generationConfig: responseMimeType forces clean JSON; thinkingBudget=0 disables
-// internal chain-of-thought so tokens go to the actual output instead.
+// internal chain-of-thought so all tokens go to the actual JSON output, preventing truncation.
 const model = genAI.getGenerativeModel(
   {
     model: 'gemini-2.5-flash',
     generationConfig: {
       responseMimeType: 'application/json',
       maxOutputTokens: 8192,
-      temperature: 0.4,
+      temperature: 0.3,
+      thinkingConfig: {
+        thinkingBudget: 0,
+      },
     },
-    // Disable thinking to prevent internal reasoning from consuming output tokens
-    // and causing JSON truncation on large prompts
   },
   { apiVersion: 'v1beta' }
 );
@@ -135,101 +136,78 @@ ${resumeText}
 Analyze the above resume and return a JSON object with EXACTLY the following structure. Every field is required.
 
 IMPORTANT RULES:
-1. Respond with ONLY valid JSON — no markdown, no code fences, no explanation text, no preamble.
-2. Be specific and actionable — avoid vague generic feedback.
+1. Respond with ONLY valid JSON — no markdown, no code fences, no preamble, no trailing text.
+2. Be specific, realistic, and actionable based on the resume.
 3. All scores must be integers between 0 and 100.
 4. atsScore must reflect how well the resume would pass ATS filters for "${jobRole}".
 5. overallRating must be exactly one of: "Poor", "Fair", "Good", "Excellent".
-6. suggestions must have at least 5 items ordered from highest to lowest priority.
-7. interviewQuestions must include at least 8 questions covering technical, behavioral, and situational categories.
-8. coverLetter must be a complete, professional, ready-to-use cover letter (minimum 3 paragraphs).
-9. careerRoadmap must have 6 entries covering a 6-month plan.
-10. All string arrays must contain real, relevant items — no empty arrays for found skills if skills exist in the resume.
-11. companySuggestions must include exactly 8-10 real companies. Use the candidate's actual skills, experience level, and atsScore to determine which tier of companies they can realistically target. Provide working careers page URLs and real company domain names for logos.
+6. suggestions: exactly 4-5 high-impact items ordered by priority (High/Medium/Low).
+7. interviewQuestions: 5-6 realistic questions (mix of Technical and Behavioral).
+8. coverLetter: concise, professional 3-paragraph letter tailored to the resume and role.
+9. careerRoadmap: 3 entries covering 6 months (e.g. "Month 1-2", "Month 3-4", "Month 5-6") with 2-3 actions each.
+10. companySuggestions: 4-6 real companies matching the candidate's actual level (mix of Startup, Mid Tier, Top Tier). Provide valid careers URLs and company domains for logos. Keep reasons to 1 concise sentence.
 
 JSON STRUCTURE TO RETURN:
 {
-  "atsScore": <integer 0-100, how well this resume passes ATS for the target role>,
+  "atsScore": <integer 0-100>,
   "overallRating": <"Poor"|"Fair"|"Good"|"Excellent">,
-  "summary": "<3-sentence professional assessment: candidate's background, key strengths, and main areas for improvement>",
+  "summary": "<2-3 sentence professional assessment of strengths and gaps>",
   "skills": {
-    "found": [<array of specific technical and soft skills ACTUALLY present in the resume>],
-    "missing": [<array of important skills typically required for ${jobRole} that are NOT in the resume>],
-    "recommended": [<array of additional skills that would make this candidate more competitive, beyond just missing ones>]
+    "found": [<array of skills present in the resume>],
+    "missing": [<array of key skills for ${jobRole} absent from the resume>],
+    "recommended": [<array of competitive skills to learn next>]
   },
   "sections": {
-    "experience": {
-      "score": <integer 0-100>,
-      "feedback": "<specific, detailed feedback about the experience section — what works, what needs improvement, specific examples>"
-    },
-    "education": {
-      "score": <integer 0-100>,
-      "feedback": "<specific feedback about educational background and its relevance to ${jobRole}>"
-    },
-    "projects": {
-      "score": <integer 0-100>,
-      "feedback": "<specific feedback about projects — relevance, detail, use of metrics, tech stack>"
-    },
-    "summary": {
-      "score": <integer 0-100>,
-      "feedback": "<specific feedback about the professional summary/objective section>"
-    },
-    "formatting": {
-      "score": <integer 0-100>,
-      "feedback": "<feedback about visual layout, readability, ATS friendliness, use of bullet points, length>"
-    }
+    "experience": { "score": <0-100>, "feedback": "<concise feedback with 1 improvement point>" },
+    "education": { "score": <0-100>, "feedback": "<concise feedback on relevance to role>" },
+    "projects": { "score": <0-100>, "feedback": "<concise feedback on metrics and tech stack>" },
+    "summary": { "score": <0-100>, "feedback": "<concise feedback on profile summary>" },
+    "formatting": { "score": <0-100>, "feedback": "<concise feedback on ATS readability and structure>" }
   },
   "suggestions": [
     {
-      "section": "<section name e.g. Experience, Skills, Projects, Summary, Formatting, Keywords>",
-      "issue": "<specific problem identified in this section>",
-      "improvement": "<concrete, actionable improvement with examples where possible>",
+      "section": "<e.g. Experience, Projects, Skills, Summary, Formatting>",
+      "issue": "<concise issue>",
+      "improvement": "<specific action to fix>",
       "priority": "<High|Medium|Low>"
     }
   ],
   "keywords": {
-    "present": [<array of ATS-relevant keywords already present in the resume>],
-    "missing": [<array of important ATS keywords for ${jobRole} that are NOT in the resume>]
+    "present": [<array of relevant keywords in resume>],
+    "missing": [<array of target keywords missing>]
   },
   "interviewQuestions": [
     {
-      "question": "<realistic interview question this candidate might be asked>",
-      "category": "<Technical|Behavioral|Situational>",
+      "question": "<interview question>",
+      "category": "<Technical|Behavioral>",
       "difficulty": "<Easy|Medium|Hard>"
     }
   ],
-  "coverLetter": "<Complete professional cover letter for ${jobRole}. Include: compelling opening, 2-3 paragraphs connecting resume experience to job requirements, closing with call to action. Make it specific to what's in the resume.>",
+  "coverLetter": "<Complete 3-paragraph professional cover letter for ${jobRole}.>",
   "careerRoadmap": [
     {
       "month": "<e.g. Month 1-2>",
-      "goal": "<primary goal for this period>",
-      "actions": [<array of 3-4 specific, concrete action steps to achieve the goal>]
+      "goal": "<primary goal>",
+      "actions": [<2-3 specific action items>]
     }
   ],
   "jobMatch": {
-    "score": <integer 0-100, overall match between this candidate and ${jobRole}>,
-    "reasoning": "<2-3 sentence explanation of why this score was given, citing specific strengths and gaps>"
+    "score": <0-100>,
+    "reasoning": "<1-2 sentence match reasoning>"
   },
-  "grammarScore": <integer 0-100, quality of writing, grammar, spelling, and professional tone>,
+  "grammarScore": <integer 0-100>,
   "companySuggestions": [
     {
-      "name": "<Real company name e.g. Google, Stripe, Notion>",
-      "domain": "<company's primary domain for logo e.g. google.com, stripe.com, notion.so>",
-      "matchScore": <integer 0-100, how well this candidate matches this company's typical hiring bar>,
-      "reason": "<1-2 sentence explanation of WHY this company is a good fit based on the resume's actual skills and experience>",
-      "roles": ["<specific job title this candidate should apply for at this company>", "<optional second role>"],
-      "applyUrl": "<direct URL to the company's careers page or job listings page, pre-filtered for the role if possible. Must be a real, working URL>",
-      "tier": "<exactly one of: Top Tier | Mid Tier | Startup>"
+      "name": "<Company name>",
+      "domain": "<company domain e.g. stripe.com>",
+      "matchScore": <0-100>,
+      "reason": "<1 concise sentence on fit>",
+      "roles": ["<Role title>"],
+      "applyUrl": "<careers page URL>",
+      "tier": "<Top Tier|Mid Tier|Startup>"
     }
   ]
 }
-
-Tier classification rules for companySuggestions:
-- "Top Tier": FAANG+, top unicorns (Google, Apple, Meta, Amazon, Microsoft, Netflix, Stripe, Airbnb, Uber, etc.)
-- "Mid Tier": Well-funded scaleups, established tech companies (Atlassian, HubSpot, Shopify, Twilio, Datadog, etc.)
-- "Startup": Promising early-stage or Series A/B companies in the candidate's domain
-
-Select companies that genuinely match the candidate's skills and experience. If atsScore < 50, bias towards Startup/Mid Tier. If atsScore >= 75, include Top Tier options. Always include a mix of tiers. Order companySuggestions by matchScore descending.
 `;
 
   // Call the Gemini API with the comprehensive prompt
