@@ -4,7 +4,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   Download, Bookmark, BookmarkCheck, ArrowLeft, FileText,
   ChevronRight, Copy, CheckCheck, Lightbulb, Target, Brain,
-  MessageSquare, Map, BarChart2, AlertTriangle, Building2, ExternalLink
+  MessageSquare, Map, BarChart2, AlertTriangle, Building2, ExternalLink,
+  Sparkles, X
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { analysisAPI } from '../services/api.js'
@@ -255,6 +256,7 @@ export default function Results() {
   const [activeTab, setActiveTab] = useState('overview')
   const [bookmarked, setBookmarked] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [showCompanyModal, setShowCompanyModal] = useState(false)
 
   useEffect(() => {
     const fetchAnalysis = async () => {
@@ -377,6 +379,99 @@ export default function Results() {
           </div>
         </div>
       </div>
+
+      {/* ── Eligible Companies Spotlight (Front & Center) ── */}
+      {((data.companySuggestions || MOCK.companySuggestions).length > 0) && (
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="border-2 border-lime/40 bg-dark-teal p-6 relative overflow-hidden"
+          style={{ boxShadow: '0 0 30px rgba(200,255,0,0.06)' }}
+        >
+          {/* Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div className="flex items-center gap-2.5">
+              <span className="p-2 bg-lime text-dark-teal">
+                <Sparkles className="w-4 h-4" />
+              </span>
+              <div>
+                <h3 className="font-display font-black text-cream text-lg uppercase tracking-wide flex items-center gap-2">
+                  COMPANIES YOU ARE ELIGIBLE FOR
+                  <span className="text-xs font-bold px-2 py-0.5 bg-lime text-dark-teal">
+                    {(data.companySuggestions || MOCK.companySuggestions).length} MATCHES
+                  </span>
+                </h3>
+                <p className="text-cream/60 text-xs mt-0.5">
+                  AI matched based on your skills & ATS score. Apply directly now!
+                </p>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setShowCompanyModal(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 font-display font-black text-xs uppercase tracking-wider text-dark-teal transition-all hover:bg-lime-dark shrink-0"
+              style={{ background: '#C8FF00' }}
+            >
+              <Building2 className="w-3.5 h-3.5" />
+              VIEW ALL MATCHES (POPUP)
+            </button>
+          </div>
+
+          {/* Quick Apply Cards Horizontal Row */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {(data.companySuggestions || MOCK.companySuggestions)
+              .slice()
+              .sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0))
+              .slice(0, 3)
+              .map((company, idx) => {
+                const tier = TIER_STYLES[company.tier] || TIER_STYLES['Startup']
+                const scoreColor = company.matchScore >= 75 ? '#C8FF00' : company.matchScore >= 50 ? '#FCD34D' : '#F87171'
+                return (
+                  <div
+                    key={company.name + idx}
+                    className="border border-white/10 bg-white/5 p-4 flex flex-col justify-between gap-3 hover:border-lime/40 transition-all"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <p className="font-display font-black text-cream text-base uppercase leading-tight">
+                            {company.name}
+                          </p>
+                          <span className={`text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.2 border ${tier.bg} ${tier.text} ${tier.border}`}>
+                            {company.tier}
+                          </span>
+                        </div>
+                        <p className="text-cream/50 text-[11px] mt-1 line-clamp-2">
+                          {company.reason}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <span className="font-display font-black text-xl" style={{ color: scoreColor }}>
+                          {company.matchScore}%
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+                      <span className="text-cream/50 text-[10px] font-semibold truncate max-w-[130px]">
+                        {company.roles?.[0] || data.jobRole}
+                      </span>
+                      <a
+                        href={company.applyUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 font-display font-black text-[11px] uppercase tracking-wider text-dark-teal transition-all hover:bg-lime-dark shrink-0"
+                        style={{ background: '#C8FF00' }}
+                      >
+                        APPLY DIRECT <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
+                  </div>
+                )
+              })}
+          </div>
+        </motion.div>
+      )}
 
       {/* ── Tab Navigation ───────────────────────────────── */}
       <div className="border-b-2 border-dark-teal/10 dark:border-cream/10 overflow-x-auto">
@@ -616,6 +711,80 @@ export default function Results() {
             </div>
           )}
         </motion.div>
+      </AnimatePresence>
+
+      {/* ── Eligible Companies Modal Popup ────────────────── */}
+      <AnimatePresence>
+        {showCompanyModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowCompanyModal(false)}
+              className="absolute inset-0 bg-dark-teal/80 backdrop-blur-sm"
+            />
+
+            {/* Modal Card */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              transition={{ duration: 0.25 }}
+              className="relative w-full max-w-4xl max-h-[85vh] bg-dark-teal border-2 border-lime p-6 sm:p-8 flex flex-col shadow-2xl overflow-hidden z-10"
+              style={{ boxShadow: '0 0 50px rgba(200,255,0,0.15)' }}
+            >
+              {/* Modal Header */}
+              <div className="flex items-start justify-between gap-4 pb-4 border-b border-white/10 shrink-0">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="p-1.5 bg-lime text-dark-teal">
+                      <Building2 className="w-4 h-4" />
+                    </span>
+                    <h2 className="font-display font-black text-cream text-2xl uppercase tracking-wide">
+                      ELIGIBLE COMPANIES MATCHED TO YOU
+                    </h2>
+                  </div>
+                  <p className="text-cream/60 text-xs">
+                    Your profile matches {(data.companySuggestions || MOCK.companySuggestions).length} hiring bars. Click Apply to visit their direct careers page.
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowCompanyModal(false)}
+                  className="p-2 text-cream/40 hover:text-lime hover:bg-white/5 transition-colors shrink-0"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Modal Scrollable Body */}
+              <div className="overflow-y-auto py-5 pr-1 space-y-4 flex-1">
+                <div className="grid sm:grid-cols-2 gap-4">
+                  {(data.companySuggestions || MOCK.companySuggestions)
+                    .slice()
+                    .sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0))
+                    .map((company, i) => (
+                      <CompanyCard key={'modal-' + company.name + i} company={company} index={i} />
+                    ))}
+                </div>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="pt-4 border-t border-white/10 flex items-center justify-between shrink-0">
+                <span className="text-[11px] text-cream/40">
+                  Tip: Customize your cover letter from the Cover Letter tab before applying.
+                </span>
+                <button
+                  onClick={() => setShowCompanyModal(false)}
+                  className="px-5 py-2 font-display font-black text-xs uppercase tracking-wider text-cream border-2 border-white/20 hover:border-lime hover:text-lime transition-all"
+                >
+                  CLOSE
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
       </AnimatePresence>
     </div>
   )
