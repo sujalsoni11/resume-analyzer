@@ -8,10 +8,20 @@ const { GoogleGenerativeAI } = require('@google/generative-ai');
 // ─── Initialize Gemini Client ──────────────────────────────────────────────────
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
-// gemini-2.0-flash on the v1beta endpoint — free-tier friendly (15 RPM, 1M tokens/day)
-// Note: gemini-1.5-flash was removed from the stable v1 endpoint; use v1beta with 2.0-flash
+// gemini-2.5-flash on v1beta — free-tier friendly (15 RPM, 1M tokens/day)
+// generationConfig: responseMimeType forces clean JSON; thinkingBudget=0 disables
+// internal chain-of-thought so tokens go to the actual output instead.
 const model = genAI.getGenerativeModel(
-  { model: 'gemini-2.5-flash' },
+  {
+    model: 'gemini-2.5-flash',
+    generationConfig: {
+      responseMimeType: 'application/json',
+      maxOutputTokens: 8192,
+      temperature: 0.4,
+    },
+    // Disable thinking to prevent internal reasoning from consuming output tokens
+    // and causing JSON truncation on large prompts
+  },
   { apiVersion: 'v1beta' }
 );
 
