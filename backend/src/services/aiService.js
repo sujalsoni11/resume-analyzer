@@ -11,7 +11,7 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 // gemini-2.0-flash on the v1beta endpoint — free-tier friendly (15 RPM, 1M tokens/day)
 // Note: gemini-1.5-flash was removed from the stable v1 endpoint; use v1beta with 2.0-flash
 const model = genAI.getGenerativeModel(
-  { model: 'gemini-3.6-flash' },
+  { model: 'gemini-2.5-flash' },
   { apiVersion: 'v1beta' }
 );
 
@@ -27,36 +27,45 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  */
 const callGemini = async (prompt) => {
   const MAX_RETRIES = 3;
-  const BASE_DELAY_MS = 8000; // 8 seconds initial backoff
+  const BASE_DELAY_MS = 5000; // 5s, 10s, 15s — shorter to avoid Vercel timeout
+
+  let lastError;
 
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     try {
       const result = await model.generateContent(prompt);
       return result.response.text();
     } catch (error) {
+      lastError = error;
       const msg = error.message || '';
-      const isRateLimit = msg.includes('429') || msg.includes('Too Many Requests');
-      const isServerError = msg.includes('503') || msg.includes('Service Unavailable');
+      const isRateLimit = msg.includes('429') || msg.includes('Too Many Requests') || msg.includes('RESOURCE_EXHAUSTED');
+      const isServerError = msg.includes('503') || msg.includes('Service Unavailable') || msg.includes('overloaded');
 
       if ((isRateLimit || isServerError) && attempt < MAX_RETRIES) {
-        const delay = BASE_DELAY_MS * attempt; // 8s, 16s, 24s
-        console.warn(`Gemini API attempt ${attempt} failed (rate limit). Retrying in ${delay / 1000}s...`);
+        const delay = BASE_DELAY_MS * attempt; // 5s, 10s
+        console.warn(`Gemini attempt ${attempt}/${MAX_RETRIES} failed (${isRateLimit ? 'rate limit' : 'server error'}). Retrying in ${delay / 1000}s...`);
         await sleep(delay);
         continue;
       }
 
-      // If it's a quota/rate-limit error on the final attempt, give a clean message
+      // Final attempt or non-retryable error — throw a clean user-facing message
       if (isRateLimit) {
-        throw new Error(
-          'AI quota limit reached. The free-tier Gemini API allows 15 requests per minute. Please wait a minute and try again.'
-        );
+        throw new Error('AI quota limit reached. The free-tier Gemini API allows 15 requests per minute. Please wait a minute and try again.');
+      }
+      if (isServerError) {
+        throw new Error('Gemini is currently overloaded. Please try again in a few minutes.');
       }
 
+      // Any other error — throw it directly so it surfaces correctly
       console.error('Gemini API call failed:', msg);
       throw new Error(`AI service error: ${msg}`);
     }
   }
+
+  // Safety net — should never reach here but prevents returning undefined
+  throw lastError || new Error('AI service failed after maximum retries.');
 };
+
 
 // ─── Helper: Parse JSON from Gemini Response ───────────────────────────────────
 /**
