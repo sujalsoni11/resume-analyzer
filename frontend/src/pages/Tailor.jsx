@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { resumeAPI, tailorAPI } from '../services/api'
+import { sectionHeading } from './resumeLayout.js'
 import './tailor.css'
 
 const field = 'block w-full rounded-xl border border-gray-300 bg-white text-dark-teal p-3 my-2'
@@ -11,7 +12,7 @@ function Paper({ text }) {
   return <article className="resume-paper">
     {text.split('\n').map((line, i) => {
       if (!i) return <h1 key={i}>{line}</h1>
-      if (/^(professional summary|summary|profile|objective|education|technical skills|skills|work experience|experience|professional experience|internships|projects|personal projects|certifications|achievements|awards|languages|publications|leadership):?$/i.test(line.trim()))
+      if (sectionHeading.test(line.trim()))
         return <h2 key={i}>{line}</h2>
       return <p key={i}>{line || '\u00a0'}</p>
     })}
@@ -64,7 +65,7 @@ function Review({ version, draft, setDraft }) {
         <textarea className={field + ' font-normal text-sm'} rows={32} maxLength={40000}
           value={draft} onChange={e => setDraft(e.target.value)} />
       </label>
-      <div className="min-w-0"><strong>Print preview</strong><Paper text={draft} /></div>
+      <div className="min-w-0"><strong>Resume preview</strong><Paper text={draft} /></div>
     </div>
     {createPortal(<div id="tailor-print"><Paper text={draft} /></div>, document.body)}
   </>
@@ -110,6 +111,25 @@ export default function Tailor() {
     window.scrollTo(0, 0)
   }
 
+  async function saveEdits() {
+    if (!dirty) return
+    const { data } = await tailorAPI.save(version._id, draft, version.__v)
+    setVersion({ ...version, ...data })
+    setVersions(old => [data, ...old.filter(v => v._id !== data._id)])
+  }
+
+  function finalize() {
+    run('Saving and preparing PDF…', async () => {
+      await saveEdits()
+      try {
+        const { downloadResume } = await import('./resumePdf.js')
+        await downloadResume(draft, version.company, version.jobRole)
+      } catch {
+        setError('Your draft is saved. PDF creation failed, possibly due to unsupported characters. Use Print and choose Save as PDF.')
+      }
+    })
+  }
+
   function generate(e) {
     e.preventDefault()
     const values = Object.fromEntries(new FormData(e.currentTarget))
@@ -138,11 +158,12 @@ export default function Tailor() {
           if (!dirty || window.confirm('Discard unsaved edits?')) { setVersion(null); setError('') }
         }}>← All drafts</button>
         <button className={action} disabled={!dirty || !!busy || !draft.trim()} onClick={() =>
-          run('Saving…', async () => show({ ...version, ...(await tailorAPI.save(version._id, draft, version.__v)).data }))
+          run('Saving…', saveEdits)
         }>{dirty ? 'Save edits' : 'Saved'}</button>
-        <button className={action} disabled={!draft.trim() || !!busy} onClick={() => window.print()}>Print / Save as PDF</button>
+        <button className={action} disabled={!draft.trim() || !!busy} onClick={finalize}>Finalize &amp; Download PDF</button>
+        <button disabled={!draft.trim() || !!busy} onClick={() => window.print()}>Print</button>
       </div>
-      <p>Save edits before leaving. Check contact details and page breaks. Choose Save as PDF and disable browser headers and footers.</p>
+      <p>Finalizing saves your edits and downloads only the resume text below. You can reopen and edit it later.</p>
       <fieldset disabled={!!busy} className="space-y-4 min-w-0">
         <Review {...{ version, draft, setDraft }} />
       </fieldset>

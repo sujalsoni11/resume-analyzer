@@ -1,0 +1,1 @@
+export const sectionHeading = /^(professional summary|summary|profile|objective|education|technical skills|skills|work experience|experience|professional experience|internships|projects|personal projects|certifications|achievements|awards|languages|publications|leadership):?$/i
