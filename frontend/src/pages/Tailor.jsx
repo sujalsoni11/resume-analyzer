@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { resumeAPI, tailorAPI } from '../services/api'
 import { sectionHeading } from './resumeLayout.js'
+import LatexTailor from './LatexTailor.jsx'
 import './tailor.css'
 
 const field = 'block w-full rounded-xl border border-gray-300 bg-white text-dark-teal p-3 my-2'
@@ -72,6 +73,7 @@ function Review({ version, draft, setDraft }) {
 }
 
 export default function Tailor() {
+  const [latex, setLatex] = useState(false)
   const [sources, setSources] = useState([])
   const [versions, setVersions] = useState([])
   const [resumeId, setResumeId] = useState('')
@@ -148,6 +150,8 @@ export default function Tailor() {
     })
   }
 
+  if (latex) return <LatexTailor back={() => setLatex(false)} />
+
   return <main className="max-w-6xl mx-auto space-y-5 text-dark-teal dark:text-cream break-words">
     <h1 className="font-display text-3xl font-black">Tailor Resume</h1>
     {busy && <p role="status">{busy}</p>}
@@ -168,6 +172,7 @@ export default function Tailor() {
         <Review {...{ version, draft, setDraft }} />
       </fieldset>
     </> : <>
+      <button type="button" className={action} disabled={!!busy} onClick={() => setLatex(true)}>Keep my LaTeX template (.tex)</button>
       <p>Match your resume to a vacancy. Each run saves a separate draft and the job description.</p>
       <form onSubmit={generate}>
         <fieldset className={panel} disabled={!!busy}>

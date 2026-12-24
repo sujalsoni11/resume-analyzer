@@ -18,6 +18,27 @@ router.get('/', route(async (req, res) => {
   res.json(versions);
 }));
 
+// LaTeX stays in the browser. Only editable passages are sent for review.
+router.post('/latex', route(async (req, res) => {
+  const { lines, jobRole, jobDescription } = req.body || {};
+  if (!Array.isArray(lines) || !lines.length || lines.length > 100 ||
+      lines.some(line => typeof line !== 'string' || !line.trim() || line.length > 1200) ||
+      lines.join(' ').length > 30000 || typeof jobRole !== 'string' ||
+      jobRole.trim().length < 2 || jobRole.length > 120 ||
+      typeof jobDescription !== 'string' || jobDescription.trim().length < 40 ||
+      jobDescription.length > 15000) {
+    return res.status(400).json({ message: 'Check the role, description and selected passages (maximum 100, 30,000 characters total).' });
+  }
+  const prompt = 'Keep each [[number]] marker exactly once in its original order. ' +
+    'These mark protected formatted phrases. Retain their meaning and keep the rewrite close to the original length. ' +
+    buildPrompt(lines, jobRole, jobDescription);
+  try {
+    res.json(validate(await callGemini(prompt), lines, jobDescription));
+  } catch {
+    res.status(502).json({ message: 'Could not generate suggestions. Retry with fewer passages.' });
+  }
+}));
+
 router.post('/', route(async (req, res) => {
   const { resumeId, jobRole, jobDescription, company = '' } = req.body || {};
   if (!validId(resumeId) || typeof jobRole !== 'string' || jobRole.trim().length < 2 ||
