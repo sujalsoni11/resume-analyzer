@@ -86,6 +86,7 @@ const deleteAccount = async (req, res, next) => {
     }
 
     // Delete all analyses belonging to this user
+    await require('../models/TailoredResume').deleteMany({ userId });
     await Analysis.deleteMany({ userId });
 
     // Delete all resume documents belonging to this user

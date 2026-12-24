@@ -10,6 +10,7 @@ import Login from './pages/Login.jsx'
 import Register from './pages/Register.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import Analyze from './pages/Analyze.jsx'
+import Tailor from './pages/Tailor.jsx'
 import Results from './pages/Results.jsx'
 import History from './pages/History.jsx'
 import Profile from './pages/Profile.jsx'
@@ -60,6 +61,7 @@ export default function App() {
       >
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/analyze" element={<Analyze />} />
+        <Route path="/tailor" element={<Tailor />} />
         <Route path="/results/:id" element={<Results />} />
         <Route path="/history" element={<History />} />
         <Route path="/bookmarks" element={<History bookmarksOnly />} />

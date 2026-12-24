@@ -16,6 +16,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 const navItems = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/analyze', icon: Upload, label: 'Analyze' },
+  { to: '/tailor', icon: Zap, label: 'Tailor Resume' },
   { to: '/history', icon: Clock, label: 'History' },
   { to: '/bookmarks', icon: Bookmark, label: 'Bookmarks' },
   { to: '/profile', icon: User, label: 'Profile' },
