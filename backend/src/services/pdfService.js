@@ -5,6 +5,7 @@
  * This works identically on Vercel serverless and local development.
  */
 
+const { readPage } = require('./pdfOrder');
 const pdfParse = require('pdf-parse');
 
 /**
@@ -15,7 +16,7 @@ const pdfParse = require('pdf-parse');
  */
 const extractTextFromPDF = async (buffer) => {
   // pdf-parse accepts a Buffer directly — no disk read needed
-  const data = await pdfParse(buffer);
+  const data = await pdfParse(buffer, { pagerender: readPage });
 
   // Trim whitespace from the raw extracted text
   const text = data.text.trim();
