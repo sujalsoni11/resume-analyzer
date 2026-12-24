@@ -182,6 +182,7 @@ const deleteResume = async (req, res, next) => {
     // file to delete — only the DB records need to be cleaned up.
 
     // Cascade: delete all analyses linked to this resume
+    await require('../models/TailoredResume').deleteMany({ resumeId: resume._id });
     await Analysis.deleteMany({ resumeId: resume._id });
 
     // Delete the resume document itself

@@ -298,7 +298,7 @@ export default function Results() {
       const url = URL.createObjectURL(res.data)
       const a = document.createElement('a')
       a.href = url
-      a.download = `analysis-report-${id}.pdf`
+      a.download = `analysis-report-${id}.json`
       a.click()
       URL.revokeObjectURL(url)
     } catch {

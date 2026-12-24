@@ -70,3 +70,11 @@ export const analysisAPI = {
 }
 
 export default api
+
+export const tailorAPI = {
+  list: () => api.get('/tailor'),
+  create: data => api.post('/tailor', data, { timeout: 120000 }),
+  open: id => api.get('/tailor/' + id),
+  save: (id, draft, revision) => api.patch('/tailor/' + id, { draft, revision }),
+  remove: id => api.delete('/tailor/' + id),
+}

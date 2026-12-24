@@ -1,0 +1,26 @@
+.resume-paper {
+  background: white;
+  color: #172d30;
+  font: 10.5pt/1.32 Arial, sans-serif;
+  padding: 7%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  margin-top: .5rem;
+}
+.resume-paper h1 { font-size: 18pt; font-weight: bold; break-after: avoid; }
+.resume-paper h2 {
+  font-size: 11pt;
+  font-weight: bold;
+  text-transform: uppercase;
+  margin: 9pt 0 3pt;
+  border-bottom: 1px solid #25575a;
+  break-after: avoid;
+}
+.resume-paper p { margin: 0 0 2pt; break-inside: avoid; }
+#tailor-print { display: none; }
+@media print {
+  body.printing-resume > :not(#tailor-print) { display: none !important; }
+  body.printing-resume { background: white !important; overflow: visible; }
+  #tailor-print { display: block; }
+  #tailor-print .resume-paper { margin: 0; padding: 0; }
+}

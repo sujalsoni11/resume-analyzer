@@ -219,4 +219,4 @@ JSON STRUCTURE TO RETURN:
   return analysis;
 };
 
-module.exports = { generateFullAnalysis };
+module.exports = { generateFullAnalysis, callGemini };

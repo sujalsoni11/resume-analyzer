@@ -116,6 +116,7 @@ app.get('/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/resumes', resumeRoutes);
 app.use('/api/analysis', analysisRoutes);
+app.use('/api/tailor', require('./routes/tailor'));
 app.use('/api/users', userRoutes);
 
 // ─── 404 Handler ──────────────────────────────────────────────────────────────
