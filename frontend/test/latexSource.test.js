@@ -16,3 +16,10 @@ test('skips unsupported macros and comments and escapes inserted commands', () =
   assert.equal(bullets('% ' + original + '\n\\item See \\href{https://example.org}{my full project details here}').length, 0)
   assert.match(replacement(bullets(source)[0], '[[0]]text[[1]] \\input{file}'), /textbackslash/)
 })
+
+test('exposes summary and skills in source order, protecting labels and layout', () => {
+  const text = '\\resumeSummary{Experienced developer building production services.}\n\\resumeSkill{Languages}{SQL, Java}\n\\textbf{Tools}{: Docker, Git}'
+  const parts = bullets(text)
+  assert.deepEqual(parts.map(p => p.label), ['Summary', 'Languages', 'Tools'])
+  assert.equal(applyEdits(text, [{ part: parts[1], value: 'Java, SQL' }]), text.replace('SQL, Java', 'Java, SQL'))
+})

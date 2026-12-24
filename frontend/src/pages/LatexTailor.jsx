@@ -43,14 +43,21 @@ export default function LatexTailor({ back }) {
   async function generate(event) {
     event.preventDefault()
     const inputs = Object.fromEntries(new FormData(event.currentTarget))
-    const chosen = parts.filter(p => p.selected)
+    const chosen = parts.filter(p => p.selected && !p.skills)
     if (accepted.length && !window.confirm('Replace current suggestions and edits?')) return
     setBusy(true)
     setMessage('')
     try {
-      const { data } = await api.post('/tailor/latex', { ...inputs, lines: chosen.map(p => p.text) }, { timeout: 120000 })
+      const { data } = !chosen.length ? { data: { suggestions: [] } } : await api.post('/tailor/latex', { ...inputs, lines: chosen.map(p => p.text) }, { timeout: 120000 })
       let count = 0
       setParts(parts.map(p => {
+        if (p.skills && p.selected) {
+          const jd = (inputs.jobRole + ' ' + inputs.jobDescription).toLowerCase()
+          const rank = skill => Number(jd.includes(skill.toLowerCase()))
+          const value = p.text.split(', ').sort((a, b) => rank(b) - rank(a)).join(', ')
+          if (value !== p.text) count++
+          return { ...p, value, accepted: false, reason: value === p.text ? '' : 'Existing skills mentioned in the posting come first.' }
+        }
         const suggestion = data.suggestions.find(s => s.line === chosen.indexOf(p))
         const valid = suggestion && replacement(p, suggestion.replacement) !== null
         if (valid) count++
@@ -93,7 +100,7 @@ export default function LatexTailor({ back }) {
       </form>
       <p>Keep numbered formatting markers such as [[0]] and [[1]] around the formatted words. Type plain text, including % and &amp;. Special characters are escaped automatically.</p>
       {parts.map(p => <section key={p.start} className="border rounded-xl p-4 space-y-2 break-words">
-        <label><input type="checkbox" checked={p.selected} onChange={e => update(p, { selected: e.target.checked })} /> Send for tailoring</label>
+        <label><input type="checkbox" checked={p.selected} onChange={e => update(p, { selected: e.target.checked })} /> {p.label || "Selection"} · {p.skills ? "Prioritize locally" : "Send for tailoring"}</label>
         <p>{p.text}</p>
         {p.reason && <p className="italic">{p.reason}</p>}
         <textarea aria-label="Revised wording" className={field} rows={3} value={p.value ?? p.text} onChange={e => update(p, { value: e.target.value, accepted: true })} />

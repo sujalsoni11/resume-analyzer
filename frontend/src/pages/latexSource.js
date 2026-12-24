@@ -25,7 +25,7 @@ export function passage(source, start, end) {
 export function bullets(source) {
   const found = []
   const begin = source.indexOf('\\begin{document}')
-  const pattern = /^[ \t]*\\(resumeItem|item|cvItem)\b[ \t]*(?:\r?\n[ \t]*)?/gm
+  const pattern = /^[ \t]*\\(resumeItem|item|cvItem|resumeSummary)\b[ \t]*(?:\r?\n[ \t]*)?/gm
   for (const match of source.matchAll(pattern)) {
     if (match.index < begin) continue
     if (source.lastIndexOf('\\end{document}', match.index) !== -1) break
@@ -45,9 +45,17 @@ export function bullets(source) {
       while (end < source.length && !/[\r\n]/.test(source[end])) end++
     } else continue
     const part = passage(source, start, end)
-    if (part && part.text.length >= 30 && !/@|https?:|www\./i.test(part.text)) found.push(part)
+    if (part && part.text.length >= 30 && !/@|https?:|www\./i.test(part.text)) found.push({ ...part, label: match[1] === 'resumeSummary' ? 'Summary' : 'Bullet' })
   }
-  return found
+  // Keep category labels and typesetting outside the editable skill list.
+  const skills = /^[ \t]*\\(?:resumeSkill\{([^{}\r\n]+)\}\{|textbf\{([^{}\r\n]+)\}\{:[ \t]*)([^{}\r\n]+)\}/gm
+  for (const match of source.matchAll(skills)) {
+    if (match.index < begin || source.lastIndexOf('\\end{document}', match.index) !== -1) continue
+    const end = match.index + match[0].length - 1
+    const part = passage(source, end - match[3].length, end)
+    if (part) found.push({ ...part, label: match[1] || match[2], skills: true })
+  }
+  return found.sort((a, b) => a.start - b.start)
 }
 
 export function replacement(part, value) {
